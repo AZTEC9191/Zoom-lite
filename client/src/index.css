@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(102, 112, 133, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(102, 112, 133, 0.55);
+}
+
+/* Reaction floating burst animation */
+@keyframes floatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-58px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-86px) scale(0.85);
+  }
+}
+
+.animate-reaction {
+  animation: floatUp 2.6s ease-out forwards;
+}
+
+/* Subtle speaking pulse border */
+.speaking-ring {
+  box-shadow: 0 0 0 2.5px #23D959, 0 0 14px rgba(35, 217, 89, 0.25);
+}
+
+.mirror-video {
+  transform: scaleX(-1);
+}
