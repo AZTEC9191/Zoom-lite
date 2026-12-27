@@ -1,10 +1,39 @@
 const express = require('express');
+const crypto = require('crypto');
 const roomStore = require('../store/roomStore');
 const summaryStore = require('../store/summaryStore');
-const { ICE_SERVERS } = require('../config');
+const { ICE_SERVERS, DEMO_PASSWORD } = require('../config');
 const { normalizeMeetingId } = require('../utils/meetingId');
 
 const router = express.Router();
+
+function verifyDemoPassword(input = '') {
+  const expected = Buffer.from(String(DEMO_PASSWORD), 'utf8');
+  const provided = Buffer.from(String(input), 'utf8');
+  if (expected.length !== provided.length) return false;
+  return crypto.timingSafeEqual(expected, provided);
+}
+
+router.post('/auth/login', (req, res) => {
+  const { email = '', name = '', password = '', provider = 'Email' } = req.body || {};
+  if (!String(email).trim()) {
+    return res.status(400).json({ ok: false, error: 'Email or username is required.' });
+  }
+  if (!verifyDemoPassword(password)) {
+    return res.status(401).json({
+      ok: false,
+      error: 'Incorrect demo password. Please contact the host for access.',
+    });
+  }
+  return res.json({
+    ok: true,
+    user: {
+      email: String(email).trim(),
+      name: String(name).trim() || String(email).split('@')[0],
+      provider,
+    },
+  });
+});
 
 router.get('/health', (_req, res) => {
   res.json({

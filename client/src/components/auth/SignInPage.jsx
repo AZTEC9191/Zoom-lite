@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronDown, KeyRound, Video, ArrowLeft } from 'lucide-react';
+import { ChevronDown, KeyRound, Video, ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
 import { ZoomLogo } from '../common/ZoomLogo';
 import { PromoBanner } from './PromoBanner';
 import { Modal } from '../common/Modal';
+import { api } from '../../services/api';
 
 const SSO_PROVIDERS = [
   {
@@ -62,6 +63,9 @@ export function SignInPage({ onSignIn, onQuickJoinMeeting, notify }) {
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState('Email');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   // Quick Guest Join modal
@@ -70,7 +74,7 @@ export function SignInPage({ onSignIn, onQuickJoinMeeting, notify }) {
   const [guestPasscode, setGuestPasscode] = useState('');
   const [guestName, setGuestName] = useState('');
 
-  const handleNext = (e) => {
+  const handleNext = async (e) => {
     e.preventDefault();
     if (!email.trim()) {
       setError('Please enter your email, Zoom Mail, or phone number.');
@@ -84,26 +88,42 @@ export function SignInPage({ onSignIn, onQuickJoinMeeting, notify }) {
         .replace(/\b\w/g, (c) => c.toUpperCase())
         .trim();
       if (!displayName) setDisplayName(guessedName);
+      setSelectedProvider('Email');
       setStep('password');
       return;
     }
-    onSignIn({
-      email: email.trim(),
-      name: displayName.trim() || email.split('@')[0],
-      provider: 'Email',
-    });
+
+    if (!password) {
+      setError('Please enter the demo access password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await api.login({
+        email: email.trim(),
+        name: displayName.trim() || email.split('@')[0],
+        password,
+        provider: selectedProvider,
+      });
+      onSignIn(res.user);
+    } catch (err) {
+      setError(err.message || 'Incorrect demo password.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleProviderSignIn = (providerId) => {
-    const cleanEmail = email.trim() || `student@${providerId.toLowerCase()}.zoomlite.app`;
+    const cleanEmail = email.trim() || `member@${providerId.toLowerCase()}.zoomlite.app`;
     const cleanName =
       displayName.trim() || (providerId === 'SSO' ? 'SSO Member' : `${providerId} User`);
-    onSignIn({
-      email: cleanEmail,
-      name: cleanName,
-      provider: providerId,
-    });
-    notify?.(`Signed in with ${providerId} (Demo mode).`, 'success');
+    setEmail(cleanEmail);
+    setDisplayName(cleanName);
+    setSelectedProvider(providerId);
+    setError('');
+    setStep('password');
+    notify?.(`Enter the demo password to continue with ${providerId}.`, 'info');
   };
 
   const handleGuestJoinSubmit = (e) => {
@@ -233,25 +253,45 @@ export function SignInPage({ onSignIn, onQuickJoinMeeting, notify }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#475467] mb-1">
-                        Password <span className="text-[#98A2B3] font-normal">(optional for demo)</span>
+                      <label className="block text-xs font-medium text-[#475467] mb-1 flex items-center justify-between">
+                        <span>Demo Access Password</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#0B5CFF] font-medium">
+                          <Lock className="w-3 h-3" /> Protected
+                        </span>
                       </label>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full h-[44px] px-4 rounded-[12px] border border-[#D0D5DD] focus:border-[#0B5CFF] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#0B5CFF]/20"
-                      />
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder="Enter demo password"
+                          required
+                          autoFocus
+                          className="w-full h-[44px] pl-4 pr-11 rounded-[12px] border border-[#D0D5DD] focus:border-[#0B5CFF] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#0B5CFF]/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#1D2433]"
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {error && <p className="text-xs text-red-600 mt-1.5 ml-1">{error}</p>}
                     </div>
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full h-[44px] bg-[#0B5CFF] hover:bg-[#004EEB] text-white text-[15px] font-semibold rounded-[12px] transition-colors shadow-sm"
+                  disabled={submitting}
+                  className="w-full h-[44px] bg-[#0B5CFF] hover:bg-[#004EEB] disabled:opacity-60 text-white text-[15px] font-semibold rounded-[12px] transition-colors shadow-sm"
                 >
-                  {step === 'email' ? 'Next' : 'Sign in'}
+                  {step === 'email' ? 'Next' : submitting ? 'Verifying...' : 'Sign in'}
                 </button>
               </form>
 

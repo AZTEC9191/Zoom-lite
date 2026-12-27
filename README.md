@@ -170,6 +170,7 @@ If deploying the frontend separately to Vercel/Netlify:
 ## Environment Variables
 See [.env.example](.env.example):
 - `PORT` — Server port (default `3001`).
+- `DEMO_PASSWORD` — Password required to sign in to the workspace (default `ZoomLite2026!`). Set this in Render's **Environment** tab to customize your login password.
 - `CLIENT_ORIGIN` — Allowed CORS origins (default `*` for easy multi-device testing).
 - `VITE_SERVER_URL` — Optional backend URL when hosting frontend separately.
 

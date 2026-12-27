@@ -22,6 +22,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  login: (payload) =>
+    request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   getConfig: () => request('/api/config'),
   getRooms: () => request('/api/rooms'),
   createRoom: (payload) =>

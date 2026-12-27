@@ -154,15 +154,34 @@ export function MeetingRoom({ activeMeeting, onExitMeeting, notify }) {
     }
   };
 
-  const handleToggleAudio = () => {
+  const handleToggleAudio = useCallback(() => {
     const nextMuted = media.toggleAudio();
     meeting.emitMediaState({ isAudioMuted: nextMuted });
-  };
+  }, [media, meeting]);
 
-  const handleToggleVideo = () => {
+  const handleToggleVideo = useCallback(() => {
     const nextMuted = media.toggleVideo();
     meeting.emitMediaState({ isVideoMuted: nextMuted });
-  };
+  }, [media, meeting]);
+
+  // Keyboard shortcuts: M = Mute/Unmute, V = Start/Stop Video (when not typing)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        handleToggleAudio();
+      } else if (e.key === 'v' || e.key === 'V') {
+        e.preventDefault();
+        handleToggleVideo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleToggleAudio, handleToggleVideo]);
 
   const handleSelectAudioDevice = async (deviceId) => {
     const track = await media.switchAudioDevice(deviceId);

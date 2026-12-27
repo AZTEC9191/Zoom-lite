@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { formatMeetingId } from '../types/constants';
 
-const STORAGE_KEY = 'zoom_lite_user_v1';
+const STORAGE_KEY = 'zoom_lite_user_v2';
 
 function generatePersonalMeetingId(seed = '') {
   if (!seed) return '3624678959';
